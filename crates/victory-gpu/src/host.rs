@@ -2766,9 +2766,20 @@ struct CardRange {
     /// Looked at by `crate::picked`, and not declared: what is found changed
     /// there was written through a view nobody declared. Not landed.
     picked: bool,
+    /// LCF (fase 84): picked by [`lazy`]: compared and stored (mode 2), and
+    /// what is found tells `lazy` which pieces were written lately.
+    lazy: bool,
 }
 
 impl CardPlan {
+    /// LCF (fase 84): [`lazy`] is told which of its pieces the compare
+    /// found written.
+    fn lazy_found(&self, differs: &[u32]) {
+        for r in self.ranges.iter().filter(|r| r.lazy && r.compared) {
+            lazy::found(&r.shadow, &r.span, |p| differs.get((r.at + p) as usize).is_some_and(|&d| torn::flagged(d)));
+        }
+    }
+
     /// `crate::picked` is told where what it looked at changed, by the
     /// compare's results.
     fn picked_found(&self, differs: &[u32]) {
@@ -4666,6 +4677,10 @@ mod send;
 pub(crate) use send::{goes_as_words, words_under};
 #[cfg(feature = "diagnostics")]
 pub(crate) mod spans;
+// LCF (fase 84): VICTORY_LAZY_COMPARE_MB, from VIctory-NVIDIA (its
+// VICTORY_LAZY_NARROW half, `narrow` and `hot_within`, is not hooked here).
+#[allow(dead_code)]
+mod lazy;
 mod torn;
 #[cfg(feature = "diagnostics")]
 mod traffic;
@@ -5451,6 +5466,8 @@ impl Host {
                         } else {
                             runs
                         };
+                        // LCF (fase 84): pending pieces keep their hashes (`lazy`).
+                        let runs = if lazy::on(shadow) && !is_whole { lazy::hold_back(shadow, runs) } else { runs };
                         if runs.is_empty() {
                             continue;
                         }
@@ -5533,10 +5550,37 @@ impl Host {
                 }
             }
             let twin = shadow.card_has_before();
+            // LCF (fase 84): of a big copy, only what `lazy` picks; the rest
+            // is left pending (VICTORY_LAZY_COMPARE_MB).
+            let lazy_copy = twin && lazy::on(shadow);
+            let start = shadow.span().0 as usize;
             for (from, to) in spans {
                 let Some(span) = shadow.card_span(from, to) else {
                     continue;
                 };
+                if lazy_copy {
+                    for (i0, i1) in lazy::select(shadow, &span) {
+                        let (lo, hi) = (shadow.card_piece(&span, i0).0, shadow.card_piece(&span, i1 - 1).1);
+                        if lo >= hi {
+                            continue;
+                        }
+                        let span = shadow.card_run(lo, hi);
+                        let compared = u64::from(at + span.pieces) * 4 <= work.differs.2;
+                        plan.ranges.push(CardRange {
+                            shadow: shadow.clone(),
+                            declared: (start + lo, start + hi),
+                            span,
+                            at,
+                            compared,
+                            picked: false,
+                            lazy: true,
+                        });
+                        if compared {
+                            at += span.pieces;
+                        }
+                    }
+                    continue;
+                }
                 let compared = twin && u64::from(at + span.pieces) * 4 <= work.differs.2;
                 plan.ranges.push(CardRange {
                     shadow: shadow.clone(),
@@ -5545,9 +5589,38 @@ impl Host {
                     at,
                     compared,
                     picked: false,
+                    lazy: false,
                 });
                 if compared {
                     at += span.pieces;
+                }
+            }
+        }
+        // LCF (fase 84): `lazy`: the pieces forced by a send and the sweep's
+        // next ones, of the copies declared or sent up here.
+        if lazy::min().is_some() {
+            let mut copies: Vec<&std::sync::Arc<crate::shadow::Shadow>> = Vec::new();
+            for shadow in declared.iter().map(|d| &d.0).chain(plan._synced.iter()) {
+                if lazy::on(shadow) && shadow.card_has_before() && !copies.iter().any(|s| std::sync::Arc::ptr_eq(s, shadow)) {
+                    copies.push(shadow);
+                }
+            }
+            for shadow in copies {
+                let start = shadow.span().0 as usize;
+                for span in lazy::sweep(shadow) {
+                    let compared = u64::from(at + span.pieces) * 4 <= work.differs.2;
+                    plan.ranges.push(CardRange {
+                        shadow: shadow.clone(),
+                        declared: (start + span.from as usize, start + span.to as usize),
+                        span,
+                        at,
+                        compared,
+                        picked: false,
+                        lazy: true,
+                    });
+                    if compared {
+                        at += span.pieces;
+                    }
                 }
             }
         }
@@ -5564,6 +5637,7 @@ impl Host {
                     at,
                     compared: true,
                     picked: true,
+                    lazy: false,
                 });
                 at += span.pieces;
             }
@@ -5613,7 +5687,7 @@ impl Host {
                             };
                             // (What is only looked at keeps its hashes: what
                             // changed there is the next declared range's to land.)
-                            let mode = if flown && !r.picked { 2 } else { 1 };
+                            let mode = if (flown && !r.picked) || r.lazy { 2 } else { 1 };
                             let key = BatchKey {
                                 buf_gpu: r.shadow.buffer_gpu(),
                                 before_gpu,
@@ -5699,7 +5773,7 @@ impl Host {
                                 list.SetComputeRootUnorderedAccessView(2, before_gpu);
                                 last_bound = (buf_gpu, before_gpu);
                             }
-                            card_pass(list, &r.span, size as u32, r.at, if flown && !r.picked { 2 } else { 1 });
+                            card_pass(list, &r.span, size as u32, r.at, if (flown && !r.picked) || r.lazy { 2 } else { 1 });
                             CARD_PASSES[2].fetch_add(1, Ordering::Relaxed);
                         }
                     }
@@ -5846,6 +5920,7 @@ impl Host {
             let mut seen = std::collections::HashSet::new();
             for &(plan, behind) in plans {
                 plan.picked_found(differs);
+                plan.lazy_found(differs);
                 let flags: Vec<(usize, u32, bool)> = plan
                     .ranges
                     .iter()
@@ -6253,6 +6328,7 @@ impl Host {
         let mut pieces: Vec<(usize, usize, usize, u64)> = Vec::new();
         let mut total = 0u64;
         plan.picked_found(differs);
+        plan.lazy_found(differs);
         for (i, r) in plan.ranges.iter().enumerate().filter(|(_, r)| !r.picked) {
             for p in 0..r.span.pieces {
                 if r.compared && !torn::flagged(differs[(r.at + p) as usize]) {
