@@ -1119,14 +1119,21 @@ static INSIDE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(
 /// What the frame is at, for the sampling profiler (`VICTORY_PROFILE`): 3
 /// in a submission, else 0 after a present until the first list call, 1 until
 /// the first submission, 2 behind it.
+///
+/// LCF (fase 84): 10 more when the last present is more than 300 ms ago (a
+/// stall), so that the stacks of the title's stalls can be told apart from
+/// those of its ordinary frames.
 pub(crate) fn phase() -> u32 {
-    if INSIDE.load(Relaxed) > 0 {
+    let at = if INSIDE.load(Relaxed) > 0 {
         3
     } else if SUBMITTED_SINCE.load(Relaxed) {
         2
     } else {
         u32::from(RECORDED_SINCE.load(Relaxed))
-    }
+    };
+    let last = PRESENTED_AT.load(Relaxed);
+    let stalled = last != 0 && now_us().saturating_sub(last) > 300_000;
+    at + if stalled { 10 } else { 0 }
 }
 
 /// The title calls its present (before our own copy to the window runs).
