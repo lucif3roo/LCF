@@ -224,6 +224,9 @@ pub(crate) extern "system" fn wait(
     if origin && (hr == S_OK || flags & TOKEN_ON_TIMEOUT != 0) {
         // Tokens count frames (consecutive), not ticks.
         let frame = FRAME.fetch_add(1, Ordering::Relaxed) + 1;
+        // LCF (fase 68): with `VICTORY_TIME_SCALE=frame` this is what moves the
+        // title's clock: a simulation step per picture.
+        victory_core::time_scale::presented();
         pace::begun();
         // Frame generation's latency markers: the simulation begins.
         #[cfg(windows)]

@@ -483,7 +483,8 @@ pub(crate) unsafe fn emulate(ctx: &mut CONTEXT) -> i32 {
             let mut v = 0i64;
             // SAFETY: a valid out pointer.
             unsafe { windows_sys::Win32::System::Performance::QueryPerformanceCounter(&mut v) };
-            let v = if ctx.Rcx as u32 <= 1 { v as u64 } else { 0 };
+            // LCF (fase 68, VICTORY_TIME_SCALE): the scaled counter.
+            let v = if ctx.Rcx as u32 <= 1 { victory_core::time_scale::scale_qpc(v as u64) } else { 0 };
             ctx.Rax = v & 0xFFFF_FFFF;
             ctx.Rdx = v >> 32;
         }

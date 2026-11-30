@@ -434,6 +434,61 @@ pub extern "system" fn SetThreadPriority(thread: *mut c_void, priority: i32) -> 
     unsafe { windows_sys::Win32::System::Threading::SetThreadPriority(thread, priority) }
 }
 
+/// Tells the scaler what one presented frame is worth, the once. The
+/// counter's frequency is the host's to answer and `victory-core` is of no
+/// platform, so it is handed over from here.
+///
+/// The title steps its simulation at 30 Hz, so a frame stands for a
+/// thirtieth of a second of its time by default. `VICTORY_TIME_HZ` sets
+/// that rate: a lower one gives the title more of its own time per
+/// picture, so it gets through a scene in less of ours, at the cost of
+/// moving further between the pictures we draw.
+#[cfg(windows)]
+fn set_time_step() {
+    static DONE: std::sync::Once = std::sync::Once::new();
+    DONE.call_once(|| {
+        let mut hz = 0i64;
+        // SAFETY: a valid out pointer; the call writes it or fails.
+        let ok = unsafe {
+            windows_sys::Win32::System::Performance::QueryPerformanceFrequency(&mut hz)
+        };
+        let step_hz = std::env::var("VICTORY_TIME_HZ")
+            .ok()
+            .and_then(|v| v.trim().parse::<u64>().ok())
+            .filter(|&h| h > 0 && h <= 1000)
+            .unwrap_or(30);
+        if ok != 0 && hz > 0 {
+            victory_core::time_scale::set_step(hz as u64, step_hz);
+        }
+    });
+}
+
+#[cfg(not(windows))]
+fn set_time_step() {}
+
+/// The title's `QueryPerformanceCounter`, scaled by `VICTORY_TIME_SCALE`.
+pub extern "system" fn QueryPerformanceCounter(counter: *mut i64) -> i32 {
+    set_time_step();
+    let result = host::query_performance_counter(counter);
+    if result != 0 && !counter.is_null() {
+        let raw = unsafe { *counter };
+        unsafe { *counter = victory_core::time_scale::scale_qpc(raw as u64) as i64 };
+    }
+    result
+}
+
+/// The title's `GetTickCount`, scaled by `VICTORY_TIME_SCALE`.
+pub extern "system" fn GetTickCount() -> u32 {
+    victory_core::time_scale::scale_tick(host::get_tick_count())
+}
+
+/// The title's `GetTickCount64`, scaled the same way. The title imports
+/// both; leaving this one alone left it a clock that still ran at the
+/// wall's pace beside the ones that do not.
+pub extern "system" fn GetTickCount64() -> u64 {
+    victory_core::time_scale::scale_tick64(host::get_tick_count64())
+}
+
 pub(crate) fn module() -> HleModule {
     HleModule {
         name: "kernel",
@@ -450,6 +505,10 @@ pub(crate) fn module() -> HleModule {
             hle_export!(__p___argc),
             hle_export!(__p___argv),
             hle_export!(GetModuleHandleW),
+            // LCF (fase 68, VICTORY_TIME_SCALE)
+            hle_export!(QueryPerformanceCounter),
+            hle_export!(GetTickCount),
+            hle_export!(GetTickCount64),
             hle_export!(GetModuleHandleA),
             hle_export!(GetModuleFileNameW),
             hle_export!(GetModuleFileNameA),
@@ -482,6 +541,27 @@ pub(crate) fn callers() -> String {
 #[cfg(windows)]
 mod host {
     use std::ffi::c_void;
+
+    // LCF (fase 68, VICTORY_TIME_SCALE): the host's clocks.
+    pub(super) fn query_performance_counter(counter: *mut i64) -> i32 {
+        unsafe { windows_sys::Win32::System::Performance::QueryPerformanceCounter(counter) }
+    }
+
+    pub(super) fn get_tick_count() -> u32 {
+        unsafe extern "system" {
+            #[link_name = "GetTickCount"]
+            fn host_get_tick_count() -> u32;
+        }
+        unsafe { host_get_tick_count() }
+    }
+
+    pub(super) fn get_tick_count64() -> u64 {
+        unsafe extern "system" {
+            #[link_name = "GetTickCount64"]
+            fn host_get_tick_count64() -> u64;
+        }
+        unsafe { host_get_tick_count64() }
+    }
 
     use windows_sys::Win32::Foundation::{FreeLibrary, SetLastError};
     use windows_sys::Win32::System::Diagnostics::Debug::RtlCaptureStackBackTrace;
@@ -617,6 +697,19 @@ mod host {
 #[cfg(not(windows))]
 mod host {
     use std::ffi::c_void;
+
+    // LCF (fase 68, VICTORY_TIME_SCALE): no host clocks off Windows.
+    pub(super) fn query_performance_counter(_: *mut i64) -> i32 {
+        0
+    }
+
+    pub(super) fn get_tick_count() -> u32 {
+        0
+    }
+
+    pub(super) fn get_tick_count64() -> u64 {
+        0
+    }
 
     pub(super) fn get_module_handle_w(_: *const u16) -> *mut c_void {
         std::ptr::null_mut()
