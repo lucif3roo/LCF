@@ -138,6 +138,25 @@ fn choose(threads: &mut HashMap<u32, Thread>, chosen: &mut Vec<u32>) {
     }
     ran.sort_unstable_by(|a, b| b.cmp(a));
     *chosen = ran.into_iter().take(BUSIEST).map(|(_, id)| id).collect();
+    // LCF (fase 84): `VICTORY_PROFILE_ALSO=<text>[,<text>...]`: the threads
+    // whose start (`module+rva`) holds one of these are sampled always, busy
+    // or not: a thread that waits runs too little to be among the busiest,
+    // and the title's update thread is one that waits in its stalls.
+    for (&id, t) in threads.iter() {
+        if !t.handle.is_null() && also().iter().any(|a| t.start.contains(a.as_str())) && !chosen.contains(&id) {
+            chosen.push(id);
+        }
+    }
+}
+
+/// LCF (fase 84): what `VICTORY_PROFILE_ALSO` names.
+fn also() -> &'static [String] {
+    static ALSO: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    ALSO.get_or_init(|| {
+        std::env::var("VICTORY_PROFILE_ALSO")
+            .map(|v| v.split(',').map(|s| s.trim().to_string()).filter(|s| !s.is_empty()).collect())
+            .unwrap_or_default()
+    })
 }
 
 fn write(
