@@ -5415,8 +5415,24 @@ impl Shadow {
         if !mapped || !changed {
             return 0;
         }
+        // LCF (fase 78, `VICTORY_RELAY_RESYNC=1`): the merged stretch goes up
+        // to the card's side before the next submission, as the waited-for
+        // merge does. Without it, in LCF, card and CPU side stayed apart in
+        // bytes no shader wrote and a later merge took them for a shader's
+        // write (banding in phases 76-78, relay stages 1 and 2).
+        if relay_resync() {
+            self.card_changed(at, at + n);
+        }
         put_changed(start + at, &was, title)
     }
+}
+
+/// LCF (fase 78): whether a relay merge of a copy in the card's memory sends
+/// its merged stretch up afterwards (`VICTORY_RELAY_RESYNC=1`; off by default
+/// here, on by default in LCF).
+fn relay_resync() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("VICTORY_RELAY_RESYNC").is_some_and(|v| v == "1"))
 }
 
 /// For tests: copies with no host buffer behind them.
