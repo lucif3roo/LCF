@@ -678,6 +678,15 @@ pub(crate) fn unwind_into(context: CONTEXT, low: usize, high: usize, frames: &mu
             context.Rip = unsafe { (rsp as *const u64).read() };
             context.Rsp += 8;
         } else {
+            // LCF (fase 84): a function that keeps its frame in a register
+            // (`rbp` and the like) is unwound from that register, read
+            // without a check: in a thread stopped where that register holds
+            // something else, `RtlVirtualUnwind` reads there and faults (the
+            // sampling profiler took the process down so, reading 0x20).
+            // Stop instead when the register is off this thread's stack.
+            if !frame_register_on_stack(context, image, entry, low, high) {
+                break;
+            }
             let (mut data, mut frame) = (null_mut(), 0);
             // SAFETY: `entry` belongs to `image`; the context is our copy.
             unsafe {
@@ -698,6 +707,44 @@ pub(crate) fn unwind_into(context: CONTEXT, low: usize, high: usize, frames: &mu
         }
         frames.push(context.Rip);
     }
+}
+
+/// LCF (fase 84): whether the frame register the function's unwind data
+/// names, if any, holds an address on the stack between `low` and `high`.
+fn frame_register_on_stack(
+    context: &CONTEXT,
+    image: u64,
+    entry: *mut windows_sys::Win32::System::Diagnostics::Debug::IMAGE_RUNTIME_FUNCTION_ENTRY,
+    low: usize,
+    high: usize,
+) -> bool {
+    // SAFETY: a function table entry is three u32: begin, end, unwind data
+    // (all relative to `image`); the unwind data's fourth byte holds the
+    // frame register in its low four bits (0: none). Both lie in a loaded
+    // image's mapped tables.
+    let register = unsafe {
+        let unwind = *(entry as *const u32).add(2);
+        *((image + u64::from(unwind)) as *const u8).add(3) & 0x0f
+    };
+    let value = match register {
+        0 => return true,
+        1 => context.Rcx,
+        2 => context.Rdx,
+        3 => context.Rbx,
+        4 => context.Rsp,
+        5 => context.Rbp,
+        6 => context.Rsi,
+        7 => context.Rdi,
+        8 => context.R8,
+        9 => context.R9,
+        10 => context.R10,
+        11 => context.R11,
+        12 => context.R12,
+        13 => context.R13,
+        14 => context.R14,
+        _ => context.R15,
+    } as usize;
+    value >= low && value < high
 }
 
 /// `module+rva`, or the bare address.
