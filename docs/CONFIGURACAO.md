@@ -19,9 +19,8 @@ Os logs ficam em `%LOCALAPPDATA%\LCF\logs`. Para ver o que o `jogar.bat` faria s
 
 ## As chaves `VICTORY_*` que o `jogar.bat` liga
 
-As do foxhound estão comentadas em [scripts/lcf.ps1](../scripts/lcf.ps1) e em
-[scripts/play-foxhound.ps1](../scripts/play-foxhound.ps1). Cada chave tem um comentário no código onde é lida. As
-do LCF:
+As herdadas do foxhound estão comentadas em [scripts/lcf.ps1](../scripts/lcf.ps1). Cada chave tem um
+comentário no código onde é lida. As do LCF:
 
 | Chave | Valor | O que faz | Por quê |
 |---|---|---|---|

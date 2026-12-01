@@ -80,7 +80,7 @@ debug = "line-tables-only"
 [profile.diag]
 inherits = "release"
 
-# The published build (`scripts\build-launcher.ps1 -Package`): the whole program optimized as one unit, and (by
+# The published build (`scripts\release-lcf.ps1`): the whole program optimized as one unit, and (by
 # that script's RUSTFLAGS) for the x86-64-v3 instruction set, which the title's own code needs anyway (AVX2, FMA
 # and BMI instructions are in its executable). Minutes to build, so the everyday release build stays as it is.
 # Another fork measured this pair at 22.65 -> 23.70 fps with no source change (i7-12700KF, 2026-11-28).

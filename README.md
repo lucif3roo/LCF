@@ -76,8 +76,15 @@ As chaves que o `jogar.bat` usa estão em [scripts/lcf.ps1](scripts/lcf.ps1); o 
 
 ## Compilar você mesmo
 
-Precisa de Git, Rust (rustup) e das Build Tools do Visual Studio, como no
-[README do foxhound](docs/README-foxhound.md#build-it-yourself-instead). Depois:
+Uns 30 minutos e 10 GB livres. Instale as ferramentas uma vez (num PowerShell) e abra uma janela nova:
+
+```powershell
+winget install Git.Git
+winget install Rustlang.Rustup
+winget install Microsoft.VisualStudio.2022.BuildTools --override "--add Microsoft.VisualStudio.Workload.VCTools --includeRecommended --passive"
+```
+
+Depois:
 
 ```powershell
 git clone https://github.com/lucif3roo/LCF

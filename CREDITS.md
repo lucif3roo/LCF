@@ -15,7 +15,7 @@ history keeps foxhound's commits as made; LCF's own begin with `LCF`.*
 
 - **[readmet3xt-lab/foxhound](https://github.com/readmet3xt-lab/foxhound)**: o fork do qual o LCF parte desde a
   fase 83. Os scripts `scripts\lcf.ps1` e `scripts\release-lcf.ps1` são derivados dos dele
-  (`play-foxhound.ps1`, `build-launcher.ps1`).
+  (`play-foxhound.ps1`, `build-launcher.ps1`, no repositório deles).
 
 ## Portado para o LCF
 
