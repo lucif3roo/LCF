@@ -36,7 +36,7 @@ Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force (Join-Path $dir 'D3D12'), (Join-Path $dir 'scripts') | Out-Null
 Copy-Item $victory (Join-Path $dir 'lcf.exe')
 Copy-Item (Join-Path $repo 'agility\D3D12\*') (Join-Path $dir 'D3D12')
-foreach ($f in 'jogar.bat', 'preparar.bat', 'configurar.bat', 'README.md', 'CREDITS.md', 'LICENSE') { Copy-Item (Join-Path $repo $f) $dir }
+foreach ($f in 'jogar.bat', 'README.md', 'CREDITS.md', 'LICENSE') { Copy-Item (Join-Path $repo $f) $dir }
 foreach ($f in 'lcf.ps1', 'get-dlss.ps1', 'get-d3d12.ps1') { Copy-Item (Join-Path $repo "scripts\$f") (Join-Path $dir 'scripts') }
 
 # Nada do jogo nem da NVIDIA por engano.

@@ -12,31 +12,24 @@ projeto (veja [O que o LCF muda](#o-que-o-lcf-muda)).
 
 *English below.*
 
-## Como usar (2 passos)
+## Como usar
 
 1. Baixe o `LCF-v<versão>.zip` da [última Release](https://github.com/lucif3roo/LCF/releases) e **extraia na
    pasta do jogo** (a pasta que tem o `.exe` do título).
 2. Dê dois cliques em **`jogar.bat`**.
 
-Na primeira vez o `jogar.bat` pergunta a pasta do jogo e o executável do título (já sugere os que encontrar) e
-guarda as respostas em `lcf-config.txt`. Depois ele traduz os shaders do título (alguns minutos, até 15 na
-primeira vez, uma vez por versão do LCF) e compila as pipelines. Das vezes seguintes ele vai direto.
+Na primeira vez o `jogar.bat` faz tudo sozinho, uma vez só:
 
-| Arquivo | Para quê |
-|---|---|
-| `jogar.bat` | prepara o que faltar e inicia o jogo |
-| `preparar.bat` | só traduz os shaders e compila as pipelines, sem iniciar |
-| `configurar.bat` | menu: resolução, DLSS, perfil Series X/S, pastas |
-| `scripts\get-dlss.ps1` | baixa o NVIDIA Streamline (DLSS) do GitHub da NVIDIA |
+1. pergunta a pasta do jogo e o executável do título (já sugere os que encontrar) e guarda em `lcf-config.txt`;
+2. se a placa for NVIDIA, pergunta se pode baixar o DLSS (a licença da NVIDIA não deixa o LCF trazer as DLLs, então
+   ele baixa do GitHub da própria NVIDIA, ~300 MB; se você disser não, o jogo usa o upscaling do próprio título);
+3. traduz os shaders do título (alguns minutos, até 15 na primeira vez) e compila as pipelines;
+4. inicia o jogo.
 
-**DLSS (opcional, placas NVIDIA RTX).** A licença da NVIDIA não deixa o LCF distribuir as DLLs do DLSS. Para
-ligar, rode uma vez, na pasta do LCF:
+Das vezes seguintes ele só inicia o jogo. Depois de atualizar o LCF ele traduz os shaders de novo, sozinho.
 
-```
-powershell -ExecutionPolicy Bypass -File scripts\get-dlss.ps1
-```
-
-Sem isso o jogo roda com o upscaling do próprio título. O padrão é DLSS Quality.
+Para mudar resolução, DLSS, perfil Series X/S ou as pastas: abra um prompt na pasta e rode `jogar.bat configurar`
+(ou edite o `lcf-config.txt`).
 
 **Primeira vez numa cena nova:** as pipelines dela são compiladas enquanto você joga, então por alguns segundos
 o jogo fica lento e podem faltar objetos. Tudo fica anotado, e o `jogar.bat` seguinte compila antes de iniciar.
@@ -114,20 +107,17 @@ VIctory e o foxhound ([LICENSE](LICENSE)); o único arquivo fora dela está em
 > not affiliated with or endorsed by the title's developer or publisher, Microsoft/Xbox, NVIDIA or AMD. Official
 > downloads come only from this repository's [Releases](https://github.com/lucif3roo/LCF/releases).
 
-## How to use (2 steps)
+## How to use
 
 1. Download `LCF-v<version>.zip` from the [latest release](https://github.com/lucif3roo/LCF/releases) and
    **unpack it in the game's folder** (the one that holds the title's `.exe`).
 2. Double-click **`jogar.bat`** ("play").
 
-The first time it asks for the game folder and the title's executable (suggesting what it finds) and keeps the
-answers in `lcf-config.txt`. It then translates the title's shaders (a few minutes, up to 15 the first time, once
-per LCF version) and compiles the pipelines. `preparar.bat` ("prepare") only does that; `configurar.bat`
-("configure") has a menu for resolution, DLSS, Series X/S profile and folders.
-
-**DLSS** (optional, NVIDIA RTX): NVIDIA's licence does not let us ship it. Run
-`powershell -ExecutionPolicy Bypass -File scripts\get-dlss.ps1` once; it downloads the Streamline SDK from NVIDIA's
-GitHub. Without it the game uses the title's own upscaling.
+The first time it does everything once: asks for the game folder and the title's executable (suggesting what it
+finds, kept in `lcf-config.txt`); on an NVIDIA card, offers to download DLSS from NVIDIA's own GitHub (~300 MB;
+NVIDIA's licence does not let us ship it); translates the title's shaders (a few minutes, up to 15 the first time)
+and compiles the pipelines; then starts the game. After that it just starts the game. `jogar.bat configurar` opens
+a menu for resolution, DLSS, Series X/S profile and folders.
 
 ## Requirements and performance
 

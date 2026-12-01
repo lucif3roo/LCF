@@ -2,7 +2,7 @@
 
 ## `lcf-config.txt`
 
-Fica ao lado dos `.bat`. O `jogar.bat` cria na primeira vez e o `configurar.bat` muda; também dá para editar à
+Fica ao lado do `jogar.bat`. O `jogar.bat` cria na primeira vez e o `jogar.bat configurar` muda; também dá para editar à
 mão, uma linha `CHAVE=valor` por opção:
 
 | Chave | Valores | Padrão |

@@ -1,15 +1,15 @@
-# LCF by Lucif3ro - o motor de jogar.bat, preparar.bat e configurar.bat.
+# LCF by Lucif3ro - o motor do jogar.bat.
 #
 # Baseado em scripts\play-foxhound.ps1 do foxhound (https://github.com/readmet3xt-lab/foxhound,
 # GPL-3.0-or-later): as chaves do foxhound, a traducao de shaders e a compilacao de pipelines vem de la.
 # O arquivo de configuracao, os menus e as chaves do LCF sao nossos (LCF, fase 85).
 #
-#   jogar.bat       -> lcf.ps1 -Acao jogar        prepara se preciso e inicia o jogo
-#   preparar.bat    -> lcf.ps1 -Acao preparar     so traduz shaders e compila pipelines
-#   configurar.bat  -> lcf.ps1 -Acao configurar   menu: resolucao, DLSS, perfil, pastas
-#   lcf.ps1 -Acao jogar -Ensaio                   mostra o que faria, sem rodar nada
+#   jogar.bat              -> lcf.ps1 -Acao jogar        na 1a vez: pastas, DLSS, shaders, pipelines; depois so joga
+#   jogar.bat configurar   -> lcf.ps1 -Acao configurar   menu: resolucao, DLSS, perfil, pastas
+#   jogar.bat preparar     -> lcf.ps1 -Acao preparar     so traduz shaders e compila pipelines
+#   lcf.ps1 -Acao jogar -Ensaio                          mostra o que faria, sem rodar nada
 #
-# A configuracao fica em lcf-config.txt, ao lado dos .bat (uma linha CHAVE=valor por opcao).
+# A configuracao fica em lcf-config.txt, ao lado do jogar.bat (uma linha CHAVE=valor por opcao).
 param(
     [ValidateSet('jogar', 'preparar', 'configurar')][string]$Acao = 'jogar',
     [switch]$Ensaio
@@ -51,7 +51,7 @@ function Read-Config {
 }
 
 function Save-Config($c) {
-    $linhas = @('# LCF - configuracao (configurar.bat muda isto; pode editar a mao)')
+    $linhas = @('# LCF - configuracao ('jogar.bat configurar' muda isto; pode editar a mao)')
     foreach ($k in $c.Keys) { $linhas += "$k=$($c[$k])" }
     [IO.File]::WriteAllLines($ConfigArq, $linhas, [Text.UTF8Encoding]::new($false))
 }
@@ -130,8 +130,13 @@ if ($Acao -eq 'configurar') {
             '3' { $cfg.PERFIL = Select-Option 'Perfil do console:' @(@('series-x', 'Series X (o testado)'), @('series-s', 'Series S (mais leve, imagem mais suave)')) $cfg.PERFIL }
             '4' { Request-GamePaths $cfg }
             '5' {
-                $r = (Read-Host 'Pasta do Streamline (a que tem bin\x64\sl.interposer.dll; Enter = procurar sozinho)').Trim().Trim('"')
-                $cfg.STREAMLINE = $r
+                $r = (Read-Host 'Enter = baixar do GitHub da NVIDIA (~300 MB); ou digite a pasta do Streamline que voce ja tem').Trim().Trim('"')
+                if ($r) { $cfg.STREAMLINE = $r }
+                else {
+                    Save-Config $cfg
+                    & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'get-dlss.ps1')
+                    $cfg = Read-Config
+                }
             }
             '0' { Save-Config $cfg; Write-Host "Salvo em $ConfigArq"; return }
             default { }
@@ -144,7 +149,28 @@ if (-not $cfg.PASTA_JOGO -or -not $cfg.EXE_JOGO -or -not (Test-Path -LiteralPath
     Write-Host 'Primeira vez (ou o jogo mudou de lugar): diga onde esta o jogo.'
     Request-GamePaths $cfg
     Save-Config $cfg
-    Write-Host "Guardado em $ConfigArq (configurar.bat muda depois)."
+    Write-Host "Guardado em $ConfigArq ('jogar.bat configurar' muda depois)."
+}
+
+# --- primeira vez: oferece o DLSS (placas NVIDIA), uma vez so ---------------------
+if (-not $cfg.Contains('DLSS_OFERECIDO') -and $cfg.DLSS -ne 'off' -and -not (Find-Streamline $cfg) -and -not $Ensaio) {
+    $placas = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object Name)
+    if ($placas -match 'NVIDIA') {
+        Write-Host ''
+        Write-Host 'Sua placa e NVIDIA: o LCF pode usar DLSS. A licenca da NVIDIA nao deixa o LCF trazer as DLLs,'
+        Write-Host 'entao elas sao baixadas agora do GitHub da propria NVIDIA (cerca de 300 MB, uma vez so).'
+        $r = (Read-Host 'Baixar o DLSS agora? [S/n]').Trim().ToLower()
+        if ($r -eq '' -or $r.StartsWith('s') -or $r.StartsWith('y')) {
+            & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot 'get-dlss.ps1')
+            $cfg = Read-Config
+            if (-not (Find-Streamline $cfg)) { Write-Host 'O download nao deu certo: o jogo roda sem DLSS (tente de novo com jogar.bat configurar, opcao 5).' -ForegroundColor Yellow }
+        } else {
+            $cfg.DLSS = 'off'
+            Write-Host 'Sem DLSS. Para ligar depois: jogar.bat configurar.'
+        }
+    }
+    $cfg.DLSS_OFERECIDO = '1'
+    Save-Config $cfg
 }
 
 # --- o executavel do LCF -------------------------------------------------------
@@ -202,7 +228,7 @@ if ($cfg.DLSS -ne 'off') {
         $settings.VICTORY_DLSS = '1'; $settings.VICTORY_DLSS_MODE = $cfg.DLSS; $settings.VICTORY_STREAMLINE_DIR = $sl
     } else {
         Write-Host 'DLSS pedido, mas o NVIDIA Streamline nao foi encontrado: rodando sem DLSS.' -ForegroundColor Yellow
-        Write-Host '  Para ter DLSS: scripts\get-dlss.ps1 (baixa do GitHub da NVIDIA) ou configurar.bat, opcao 5.'
+        Write-Host '  Para ter DLSS: jogar.bat configurar, opcao 5 (ou scripts\get-dlss.ps1, que baixa do GitHub da NVIDIA).'
     }
 }
 $console = $cfg.PERFIL
