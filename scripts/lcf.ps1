@@ -51,7 +51,7 @@ function Read-Config {
 }
 
 function Save-Config($c) {
-    $linhas = @('# LCF - configuracao ('jogar.bat configurar' muda isto; pode editar a mao)')
+    $linhas = @('# LCF - configuracao (jogar.bat configurar muda isto; pode editar a mao)')
     foreach ($k in $c.Keys) { $linhas += "$k=$($c[$k])" }
     [IO.File]::WriteAllLines($ConfigArq, $linhas, [Text.UTF8Encoding]::new($false))
 }
