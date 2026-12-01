@@ -19,7 +19,8 @@ $ErrorActionPreference = 'Continue'
 $Url = 'github.com/lucif3roo/LCF'
 $Aqui = Split-Path $PSScriptRoot -Parent
 $ConfigArq = Join-Path $Aqui 'lcf-config.txt'
-$Dados = Join-Path $env:LOCALAPPDATA 'LCF'
+# Logs e o carimbo da preparacao ficam na pasta do LCF (a unidade do jogo), nao no C:.
+$Dados = $Aqui
 
 Write-Host ''
 Write-Host "  LCF by Lucif3ro - $Url" -ForegroundColor Cyan
@@ -32,7 +33,9 @@ $Padrao = [ordered]@{
     RESOLUCAO  = '1440'       # 1440 | 1080to1440 | 4k
     DLSS       = 'quality'    # off | dlaa | quality | balanced | performance
     PERFIL     = 'series-x'   # series-x | series-s
-    STREAMLINE = ''           # pasta com sl.interposer.dll (vazio: procura ao lado dos .bat)
+    STREAMLINE = ''           # pasta com sl.interposer.dll (vazio: procura ao lado do jogar.bat)
+    PASTA_CACHE = ''          # shaders traduzidos e pipelines (vazio: a pasta 'cache' ao lado do jogar.bat)
+    PASTA_DADOS = ''          # saves e configuracoes do jogo (vazio: %LOCALAPPDATA%\victory\data, a de todo VIctory)
 }
 
 function Read-Config {
@@ -238,6 +241,11 @@ $caminhos = 'VICTORY_CONFIG', 'VICTORY_GAME_DIR', 'VICTORY_CACHE_DIR', 'VICTORY_
 Get-ChildItem Env:VICTORY_* -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin $caminhos } | ForEach-Object { Remove-Item "Env:$($_.Name)" }
 foreach ($k in $settings.Keys) { Set-Item "Env:$k" $settings[$k] }
 $env:VICTORY_GAME_DIR = $cfg.PASTA_JOGO
+# O cache (varios GB, refeito quando falta) fica na unidade do LCF; dentro de uma copia do codigo-fonte
+# (.victory-root) a politica do VIctory recusa, e ai vale o padrao dele.
+if ($cfg.PASTA_CACHE) { $env:VICTORY_CACHE_DIR = $cfg.PASTA_CACHE }
+elseif (-not (Test-Path -LiteralPath (Join-Path $Aqui '.victory-root'))) { $env:VICTORY_CACHE_DIR = Join-Path $Aqui 'cache' }
+if ($cfg.PASTA_DADOS) { $env:VICTORY_DATA_DIR = $cfg.PASTA_DADOS }
 
 $todas = ($settings.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ' '
 if ($Ensaio) {
@@ -245,6 +253,8 @@ if ($Ensaio) {
     Write-Host "jogo:      $($cfg.EXE_JOGO)"
     Write-Host "console:   $console"
     Write-Host "chaves:    $todas"
+    Write-Host "cache:     $env:VICTORY_CACHE_DIR"
+    Write-Host "dados:     $env:VICTORY_DATA_DIR"
     return
 }
 

@@ -82,3 +82,6 @@ Thumbs.db
 # LCF: the local settings jogar.bat writes, and the Streamline SDK get-dlss.ps1 fetches
 /lcf-config.txt
 /streamline/
+/logs/
+/preparado.txt
+/streamline-sdk-*.zip

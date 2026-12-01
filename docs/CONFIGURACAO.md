@@ -12,9 +12,11 @@ mão, uma linha `CHAVE=valor` por opção:
 | `RESOLUCAO` | `1440` (2560x1440 nativo), `1080to1440` (cena 1920x1080, saída 1440p), `4k` (o original do Series X) | `1440` |
 | `DLSS` | `off`, `dlaa`, `quality`, `balanced`, `performance` | `quality` |
 | `PERFIL` | `series-x`, `series-s` (mais leve; ignora `RESOLUCAO`) | `series-x` |
-| `STREAMLINE` | a pasta com `sl.interposer.dll` | vazio: procura `streamline\` ao lado dos `.bat` |
+| `STREAMLINE` | a pasta com `sl.interposer.dll` | vazio: procura `streamline\` ao lado do `jogar.bat` |
+| `PASTA_CACHE` | onde ficam os shaders traduzidos e as pipelines (alguns GB; refeitos se apagados) | vazio: `cache\` ao lado do `jogar.bat` |
+| `PASTA_DADOS` | onde ficam os saves e as configurações do jogo | vazio: `%LOCALAPPDATA%\victory\data` (a de todo VIctory) |
 
-Os logs ficam em `%LOCALAPPDATA%\LCF\logs`. Para ver o que o `jogar.bat` faria sem rodar nada:
+Os logs ficam em `logs\` ao lado do `jogar.bat`. Nada do LCF vai para o C: a não ser os saves, e só enquanto `PASTA_DADOS` estiver vazio. Para ver o que o `jogar.bat` faria sem rodar nada:
 `powershell -ExecutionPolicy Bypass -File scripts\lcf.ps1 -Ensaio`.
 
 ## As chaves `VICTORY_*` que o `jogar.bat` liga

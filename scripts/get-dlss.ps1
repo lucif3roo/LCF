@@ -9,7 +9,8 @@ $ErrorActionPreference = 'Stop'
 $Aqui = Split-Path $PSScriptRoot -Parent
 $destino = Join-Path $Aqui 'streamline'
 $url = "https://github.com/NVIDIA-RTX/Streamline/releases/download/v$Versao/streamline-sdk-v$Versao.zip"
-$zip = Join-Path ([IO.Path]::GetTempPath()) "streamline-sdk-v$Versao.zip"
+# O zip e baixado na pasta do LCF (a unidade do jogo), nao no %TEMP% do C:.
+$zip = Join-Path $Aqui "streamline-sdk-v$Versao.zip"
 Write-Host "NVIDIA Streamline SDK $Versao (licenca da NVIDIA) de $url"
 Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $zip
 try {
