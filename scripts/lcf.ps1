@@ -262,6 +262,23 @@ if ($Ensaio) {
 New-Item -ItemType Directory -Force (Join-Path $Dados 'logs') | Out-Null
 $cards = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | ForEach-Object Name)
 if ($cards -match 'NVIDIA' -or -not ($cards -match 'AMD|Radeon')) { $env:VICTORY_HOST_WAVE = '32' }
+
+function Show-Step([string]$passo, [string]$texto) {
+    Write-Host ''
+    Write-Host ("[{0}] {1}" -f $passo, $texto) -ForegroundColor Cyan
+}
+function Format-Tempo([double]$s) { '{0}:{1:D2}' -f [int][math]::Floor($s / 60), ([int]$s % 60) }
+
+# Onde o titulo guarda os shaders: os 4 unicos arquivos com shaders validos no censo da fase 85 (25.765 shaders;
+# shaders.rpf tem 26.503 fontes, o resto ~100). Se faltar algum
+# (outro build do titulo), le a pasta do jogo inteira, como antes.
+$ArquivosShaders = @('shaders.rpf', 'game_scarlett_master.exe', 'XboxBvhBuilder.dll', 'amd_fidelityfx_upscaler_xbox.dll')
+function Get-ShaderTargets([string]$pasta) {
+    $alvos = @($ArquivosShaders | ForEach-Object { Join-Path $pasta $_ })
+    if ($alvos.Count -gt 0 -and -not ($alvos | Where-Object { -not (Test-Path -LiteralPath $_) })) { return $alvos }
+    return @($pasta)
+}
+
 Push-Location $Aqui
 try {
     $info = Get-Item -LiteralPath $lcf
@@ -269,18 +286,30 @@ try {
     $carimboArq = Join-Path $Dados 'preparado.txt'
     $antes = if (Test-Path -LiteralPath $carimboArq) { [IO.File]::ReadAllText($carimboArq) } else { '' }
     if ($Acao -eq 'preparar' -or $antes -ne $carimbo) {
-        Write-Host 'Traduzindo os shaders do titulo (uma vez por versao do LCF: alguns minutos, ate 15 na primeira; usa o processador)...'
-        & $lcf shaders $cfg.PASTA_JOGO 2>&1 | ForEach-Object {
+        $alvos = Get-ShaderTargets $cfg.PASTA_JOGO
+        Show-Step '1/3' 'Traduzindo os shaders do titulo (so na primeira vez e depois de atualizar o LCF)'
+        if ($alvos.Count -eq 1) { Write-Host '      Lendo a pasta do jogo inteira: num HD isso pode passar de 30 minutos.' }
+        else { Write-Host '      Alguns minutos. Usa o processador; o jogo inicia sozinho no fim.' }
+        & $lcf shaders @alvos 2>&1 | ForEach-Object {
             $l = "$_"
-            if ($l -match '^\d+ shaders in the cache') { Write-Host "  $l" } elseif ($l -notmatch '^\d{4}-\d\d-\d\dT') { Write-Host "  $l" }
+            if ($l -match '^progress: ([\d.]+) GB read, (\d+) files, (\d+) shaders, (\d+) s') {
+                Write-Host -NoNewline ("`r      {0} GB lidos | {1} shaders | {2} decorridos     " -f $Matches[1], $Matches[3], (Format-Tempo $Matches[4]))
+            } elseif ($l -match '^(\d+) shaders in the cache, (\d+) do not translate, (\d+) s') {
+                Write-Host ("`r      Pronto: {0} shaders traduzidos em {1} ({2} nao traduzem: o jogo segue sem eles)." -f $Matches[1], (Format-Tempo $Matches[3]), $Matches[2])
+            } elseif ($l -match '^\d+ shaders in the cache' -or $l -match '^\d{4}-\d\d-\d\dT') {
+            } else { Write-Host "      $l" }
         }
-        if ($LASTEXITCODE -eq 0) { [IO.File]::WriteAllText($carimboArq, $carimbo) } else { Write-Host "  a traducao terminou com erro $LASTEXITCODE" -ForegroundColor Yellow }
+        if ($LASTEXITCODE -eq 0) { [IO.File]::WriteAllText($carimboArq, $carimbo) } else { Write-Host "      a traducao terminou com erro $LASTEXITCODE; o jogo traduz o que faltar enquanto roda" -ForegroundColor Yellow }
+    } else {
+        Show-Step '1/3' 'Shaders: ja traduzidos.'
     }
-    Write-Host 'Compilando as pipelines que rodadas anteriores pediram (segundos; minutos depois de atualizar o LCF ou o driver)...'
+    Show-Step '2/3' 'Compilando as pipelines que jogadas anteriores pediram (segundos; minutos depois de atualizar o LCF ou o driver)'
     & $lcf warm 2>&1 | ForEach-Object {
         $l = "$_"
-        if ($l -match '^\d+ of \d+') { Write-Host "  $l" } elseif ($l -notmatch '^\d{4}-\d\d-\d\dT') { Write-Host "  $l" }
+        if ($l -match '^(\d+) of (\d+), (\d+) s') { Write-Host -NoNewline ("`r      {0} de {1} pipelines | {2} decorridos     " -f $Matches[1], $Matches[2], (Format-Tempo $Matches[3])) }
+        elseif ($l -notmatch '^\d{4}-\d\d-\d\dT' -and $l -notmatch '^pipeline \d+') { Write-Host "`r      $l" }
     }
+    Write-Host ''
 } finally { Pop-Location; Remove-Item Env:VICTORY_HOST_WAVE -ErrorAction SilentlyContinue }
 if ($Acao -eq 'preparar') { Write-Host 'Pronto. Rode jogar.bat para jogar.'; return }
 
@@ -288,8 +317,10 @@ if ($Acao -eq 'preparar') { Write-Host 'Pronto. Rode jogar.bat para jogar.'; ret
 $log = Join-Path $Dados ('logs\lcf-{0:yyyyMMdd-HHmmss}.log' -f (Get-Date))
 $w = [IO.StreamWriter]::new($log, $false, [Text.UTF8Encoding]::new($false)); $w.AutoFlush = $true
 $w.WriteLine("# LCF console=$console chaves: $todas")
-Write-Host "Log: $log"
-Write-Host 'Iniciando. A primeira vez numa cena nova compila pipelines enquanto voce joga: alguns segundos lentos.'
+Show-Step '3/3' 'Iniciando o jogo'
+Write-Host '      O jogo abre numa janela propria. Deixe esta aberta enquanto joga (pode minimizar).'
+Write-Host '      Na primeira vez numa cena nova ele compila pipelines enquanto voce joga: alguns segundos lentos.'
+Write-Host "      Log: $log"
 Push-Location $Aqui
 try { & $lcf run $cfg.EXE_JOGO --console $console --execute 2>&1 | ForEach-Object { $w.WriteLine("$_") } }
 finally { Pop-Location; $w.Dispose() }

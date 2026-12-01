@@ -23,7 +23,7 @@ Na primeira vez o `jogar.bat` faz tudo sozinho, uma vez só:
 1. pergunta a pasta do jogo e o executável do título (já sugere os que encontrar) e guarda em `lcf-config.txt`;
 2. se a placa for NVIDIA, pergunta se pode baixar o DLSS (a licença da NVIDIA não deixa o LCF trazer as DLLs, então
    ele baixa do GitHub da própria NVIDIA, ~300 MB; se você disser não, o jogo usa o upscaling do próprio título);
-3. traduz os shaders do título (alguns minutos, até 15 na primeira vez) e compila as pipelines;
+3. traduz os ~26 mil shaders do título (uns 5 a 10 minutos, com o progresso na tela; ele lê só os 4 arquivos do jogo que têm shaders) e compila as pipelines;
 4. inicia o jogo.
 
 Das vezes seguintes ele só inicia o jogo. Depois de atualizar o LCF ele traduz os shaders de novo, sozinho.
@@ -122,7 +122,7 @@ VIctory e o foxhound ([LICENSE](LICENSE)); o único arquivo fora dela está em
 
 The first time it does everything once: asks for the game folder and the title's executable (suggesting what it
 finds, kept in `lcf-config.txt`); on an NVIDIA card, offers to download DLSS from NVIDIA's own GitHub (~300 MB;
-NVIDIA's licence does not let us ship it); translates the title's shaders (a few minutes, up to 15 the first time)
+NVIDIA's licence does not let us ship it); translates the title's ~26,000 shaders (5 to 10 minutes, progress on screen; it reads only the 4 game files that hold shaders)
 and compiles the pipelines; then starts the game. After that it just starts the game. `jogar.bat configurar` opens
 a menu for resolution, DLSS, Series X/S profile and folders.
 

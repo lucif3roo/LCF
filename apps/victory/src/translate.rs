@@ -394,6 +394,29 @@ pub fn run(
 }
 
 /// Every shader found into the cache runs translate from.
+/// LCF (fase 85): what the walk of [`precompile`] leaves out, not the
+/// title's: a folder of the layer itself (`lcf.exe` or `victory.exe` in it:
+/// its cache and the Streamline SDK sit there when it is unpacked in the
+/// game's folder), a source tree (`.victory-root`, `.git`), and the copies a
+/// player keeps of files moved elsewhere (`*.hdd-backup`). The game's own
+/// folders hold none of these.
+fn not_ours(entry: &walkdir::DirEntry) -> bool {
+    let name = entry.file_name().to_string_lossy();
+    if entry.file_type().is_dir() {
+        // The folder asked for is never left out, even with lcf.exe in it
+        // (the zip unpacked straight into the game's folder).
+        if entry.depth() == 0 {
+            return true;
+        }
+        if name == ".git" {
+            return false;
+        }
+        let path = entry.path();
+        return !["lcf.exe", "victory.exe", ".victory-root"].iter().any(|f| path.join(f).is_file());
+    }
+    !name.ends_with(".hdd-backup")
+}
+
 pub fn precompile(paths: Vec<PathBuf>, jobs: Option<usize>) -> Result<()> {
     let cfg = victory_core::Config::load()?;
     victory_hle::modules::d3d12x::use_shader_cache(cfg.cache_subdir("shaders")?);
@@ -404,15 +427,33 @@ pub fn precompile(paths: Vec<PathBuf>, jobs: Option<usize>) -> Result<()> {
     let seen = Mutex::new(HashSet::new());
     let done = AtomicUsize::new(0);
     let failed = Mutex::new(BTreeMap::<String, (usize, String)>::new());
+    // LCF (fase 85): a line every few seconds while it reads (a first pass
+    // over a game on a hard disk can take an hour, with nothing said).
+    let (mut read, mut files, mut said) = (0u64, 0u64, std::time::Instant::now());
     for root in &paths {
-        for entry in walkdir::WalkDir::new(root).into_iter().filter_map(Result::ok) {
+        for entry in walkdir::WalkDir::new(root).into_iter().filter_entry(not_ours).filter_map(Result::ok) {
+            if said.elapsed().as_secs() >= 3 {
+                said = std::time::Instant::now();
+                println!(
+                    "progress: {:.1} GB read, {files} files, {} shaders, {:.0} s",
+                    read as f64 / (1u64 << 30) as f64,
+                    done.load(Ordering::Relaxed),
+                    started.elapsed().as_secs_f64()
+                );
+            }
             if !entry.file_type().is_file() || entry.metadata().map_or(0, |m| m.len()) > MAX_FILE {
                 continue;
             }
             let Ok(data) = std::fs::read(entry.path()) else {
                 continue;
             };
+            read += data.len() as u64;
+            files += 1;
             let jobs = sources(&data);
+            // LCF (fase 85): which files hold shaders (jogar.bat reads only those).
+            if !jobs.is_empty() {
+                println!("file: {} sources, {}", jobs.len(), entry.path().display());
+            }
             let next = AtomicUsize::new(0);
             std::thread::scope(|s| {
                 for _ in 0..threads.min(jobs.len()) {
