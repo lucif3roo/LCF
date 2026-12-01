@@ -13,6 +13,13 @@ pub const ROOT_MARKER: &str = ".victory-root";
 
 /// The source tree this binary was compiled from.
 fn compiled_workspace_root() -> PathBuf {
+    // LCF (fase 85): a release build sets VICTORY_SOURCE_ROOT (to a name no
+    // disk has) so that the building PC's folders are not written into the
+    // program; the first check below then finds nothing, and the marker
+    // check still catches every copy of the source tree.
+    if let Some(root) = option_env!("VICTORY_SOURCE_ROOT") {
+        return PathBuf::from(root);
+    }
     // crates/victory-core -> workspace root
     Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..")
 }

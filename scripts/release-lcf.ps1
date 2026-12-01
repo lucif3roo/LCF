@@ -13,11 +13,16 @@ $repo = Split-Path $PSScriptRoot -Parent
 $alvo = Join-Path $repo 'target\dist'
 if (-not $SemCompilar) {
     # Sem caminhos deste PC no programa (o compilador grava caminhos de fonte nas mensagens de erro).
-    $env:RUSTFLAGS = "--remap-path-prefix=$($env:USERPROFILE)=~ --remap-path-prefix=$repo=. -C target-cpu=x86-64-v3"
+    # CARGO_ENCODED_RUSTFLAGS (separados por 0x1f), nao RUSTFLAGS: este e separado nos espacos, e um caminho
+    # com espaco ("GTA VI") quebrava o --remap-path-prefix.
+    $sep = [string][char]0x1f
+    $env:CARGO_ENCODED_RUSTFLAGS = @("--remap-path-prefix=$($env:USERPROFILE)=~", "--remap-path-prefix=$repo=.", '-C', 'target-cpu=x86-64-v3') -join $sep
+    # E sem a pasta do codigo-fonte (victory-core/src/policy.rs grava a raiz com env!, que o remap nao alcanca).
+    $env:VICTORY_SOURCE_ROOT = '<lcf release build>'
     Push-Location $repo
     $ErrorActionPreference = 'Continue'   # o cargo escreve o progresso no stderr
     try { & cargo build --profile dist --locked -p victory --target-dir $alvo; $ok = $LASTEXITCODE }
-    finally { Pop-Location; Remove-Item Env:RUSTFLAGS; $ErrorActionPreference = 'Stop' }
+    finally { Pop-Location; Remove-Item Env:CARGO_ENCODED_RUSTFLAGS, Env:VICTORY_SOURCE_ROOT; $ErrorActionPreference = 'Stop' }
     if ($ok -ne 0) { throw 'o lcf.exe nao compilou' }
 }
 $victory = Join-Path $alvo 'dist\victory.exe'
@@ -41,5 +46,9 @@ if ($proibido) { throw "arquivo que nao pode ir na Release: $($proibido.Name -jo
 $zip = "$dir.zip"
 Remove-Item $zip -ErrorAction SilentlyContinue
 Compress-Archive -Path $dir -DestinationPath $zip
+# Nenhum caminho deste PC no lcf.exe.
+$texto = [Text.Encoding]::ASCII.GetString([IO.File]::ReadAllBytes((Join-Path $dir 'lcf.exe')))
+foreach ($marca in @($env:USERNAME, (Split-Path $repo -Leaf), 'GTA-VI-Research')) { if ($marca -and $texto.Contains($marca)) { throw "o lcf.exe tem um caminho deste PC ($marca)" } }
+
 Get-ChildItem -LiteralPath $dir -Recurse -File | ForEach-Object { '{0,12:N0}  {1}  {2}' -f $_.Length, (Get-FileHash $_.FullName -Algorithm SHA256).Hash, $_.FullName.Substring($dir.Length + 1) }
 '{0,12:N0}  {1}  {2}' -f (Get-Item $zip).Length, (Get-FileHash $zip -Algorithm SHA256).Hash, (Split-Path $zip -Leaf)

@@ -7,14 +7,14 @@ projeto (veja [O que o LCF muda](#o-que-o-lcf-muda)).
 
 > **Este repositório não contém nenhum arquivo, código ou asset do jogo.** Você precisa da sua própria cópia,
 > obtida legalmente. O LCF não tem relação com o desenvolvedor ou a distribuidora do título, nem com a
-> Microsoft/Xbox, a NVIDIA ou a AMD. Downloads oficiais só nas [Releases](https://github.com/Alexsander609/LCF/releases)
+> Microsoft/Xbox, a NVIDIA ou a AMD. Downloads oficiais só nas [Releases](https://github.com/lucif3roo/LCF/releases)
 > deste repositório.
 
 *English below.*
 
 ## Como usar (2 passos)
 
-1. Baixe o `LCF-v<versão>.zip` da [última Release](https://github.com/Alexsander609/LCF/releases) e **extraia na
+1. Baixe o `LCF-v<versão>.zip` da [última Release](https://github.com/lucif3roo/LCF/releases) e **extraia na
    pasta do jogo** (a pasta que tem o `.exe` do título).
 2. Dê dois cliques em **`jogar.bat`**.
 
@@ -87,7 +87,7 @@ Precisa de Git, Rust (rustup) e das Build Tools do Visual Studio, como no
 [README do foxhound](docs/README-foxhound.md#build-it-yourself-instead). Depois:
 
 ```powershell
-git clone https://github.com/Alexsander609/LCF
+git clone https://github.com/lucif3roo/LCF
 cd LCF
 .\scripts\get-d3d12.ps1            # o D3D12Core.dll da Microsoft (nuget.org), uma vez
 .\scripts\release-lcf.ps1          # compila e monta target\LCF-v0.1.zip
@@ -112,11 +112,11 @@ VIctory e o foxhound ([LICENSE](LICENSE)); o único arquivo fora dela está em
 
 > **This repository contains no game files, code or assets.** You need your own legally obtained copy. LCF is
 > not affiliated with or endorsed by the title's developer or publisher, Microsoft/Xbox, NVIDIA or AMD. Official
-> downloads come only from this repository's [Releases](https://github.com/Alexsander609/LCF/releases).
+> downloads come only from this repository's [Releases](https://github.com/lucif3roo/LCF/releases).
 
 ## How to use (2 steps)
 
-1. Download `LCF-v<version>.zip` from the [latest release](https://github.com/Alexsander609/LCF/releases) and
+1. Download `LCF-v<version>.zip` from the [latest release](https://github.com/lucif3roo/LCF/releases) and
    **unpack it in the game's folder** (the one that holds the title's `.exe`).
 2. Double-click **`jogar.bat`** ("play").
 

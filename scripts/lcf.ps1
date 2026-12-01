@@ -16,7 +16,7 @@ param(
 )
 # Continue, nao Stop: no PowerShell 5.1 o stderr do lcf.exe (2>&1) viraria erro e pararia o script.
 $ErrorActionPreference = 'Continue'
-$Url = 'github.com/Alexsander609/LCF'
+$Url = 'github.com/lucif3roo/LCF'
 $Aqui = Split-Path $PSScriptRoot -Parent
 $ConfigArq = Join-Path $Aqui 'lcf-config.txt'
 $Dados = Join-Path $env:LOCALAPPDATA 'LCF'
