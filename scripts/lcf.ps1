@@ -296,7 +296,13 @@ try {
                 Write-Host -NoNewline ("`r      {0} GB lidos | {1} shaders | {2} decorridos     " -f $Matches[1], $Matches[3], (Format-Tempo $Matches[4]))
             } elseif ($l -match '^(\d+) shaders in the cache, (\d+) do not translate, (\d+) s') {
                 Write-Host ("`r      Pronto: {0} shaders traduzidos em {1} ({2} nao traduzem: o jogo segue sem eles)." -f $Matches[1], (Format-Tempo $Matches[3]), $Matches[2])
-            } elseif ($l -match '^\d+ shaders in the cache' -or $l -match '^\d{4}-\d\d-\d\dT') {
+            } elseif ($l -match '^(\d+) shaders in the cache, (\d+) s') {
+                # A cada 1.000 traduzidos (dentro de um arquivo, como o shaders.rpf com ~26 mil, a linha de
+                # leitura nao anda: esta sim).
+                Write-Host -NoNewline ("`r      {0} de ~26 mil shaders traduzidos | {1} decorridos     " -f $Matches[1], (Format-Tempo $Matches[2]))
+            } elseif ($l -match '^file: (\d+) sources, (.*)$') {
+                Write-Host ("`r      {0}: {1} shaders                              " -f (Split-Path $Matches[2] -Leaf), $Matches[1])
+            } elseif ($l -match '^\d{4}-\d\d-\d\dT') {
             } else { Write-Host "      $l" }
         }
         if ($LASTEXITCODE -eq 0) { [IO.File]::WriteAllText($carimboArq, $carimbo) } else { Write-Host "      a traducao terminou com erro $LASTEXITCODE; o jogo traduz o que faltar enquanto roda" -ForegroundColor Yellow }
