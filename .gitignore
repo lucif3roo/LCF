@@ -78,3 +78,7 @@ Thumbs.db
 .DS_Store
 # The D3D12 Agility SDK runtime scripts\get-d3d12.ps1 fetches (Microsoft's, not part of this repository)
 /agility/
+
+# LCF: the local settings jogar.bat writes, and the Streamline SDK get-dlss.ps1 fetches
+/lcf-config.txt
+/streamline/

@@ -1,3 +1,5 @@
+> Este é o README do **foxhound** (readmet3xt-lab/foxhound), a base do LCF, mantido como estava. O do LCF é o [README.md](../README.md) da raiz.
+
 # foxhound
 
 A fork of [VIctory](https://github.com/Marvisak/VIctory), a compatibility layer that runs an Xbox Series title
@@ -9,7 +11,7 @@ stalls at scene cuts.
 > title. foxhound is not affiliated with or endorsed by the title's developer or publisher, Microsoft/Xbox,
 > NVIDIA or AMD. Official downloads come only from this repository's
 > [Releases](https://github.com/readmet3xt-lab/foxhound/releases); bundles elsewhere that include game files are
-> not ours. See [What is and is not here](#what-is-and-is-not-here) and [docs/asset-policy.md](docs/asset-policy.md).
+> not ours. See [What is and is not here](#what-is-and-is-not-here) and [docs/asset-policy.md](asset-policy.md).
 
 ## Quick start: the ready-made program
 
@@ -441,7 +443,7 @@ The diagnostics build (frame timelines, captures, GPU timing) is optional:
    ```
 
    Check it without the title: `target\release\victory.exe upscaler-check --device` (and `--present` for Frame
-   Generation). Details: [docs/dlss.md](docs/dlss.md). Without Streamline the launcher runs without DLSS.
+   Generation). Details: [docs/dlss.md](dlss.md). Without Streamline the launcher runs without DLSS.
 
 3. **Nothing else.** The launcher translates the shaders and compiles the pipelines before each start
    (`-PrepareOnly` does only that; `-NoPrepare` skips it).
@@ -542,12 +544,12 @@ Every `VICTORY_...` switch is described in a comment where the code reads it. Th
 
 ## How it works, and the findings
 
-- [docs/architecture.md](docs/architecture.md): the layer's parts.
-- [docs/findings.md](docs/findings.md): measurements behind the choices.
-- [docs/dlss.md](docs/dlss.md): DLSS and Frame Generation.
-- [docs/fork-ray-tracing.md](docs/fork-ray-tracing.md): the title's ray tracing and the light estimate.
-- [docs/replay.md](docs/replay.md): recording a frame and replaying it.
-- [docs/asset-policy.md](docs/asset-policy.md): what may and may not be in this repository.
+- [docs/architecture.md](architecture.md): the layer's parts.
+- [docs/findings.md](findings.md): measurements behind the choices.
+- [docs/dlss.md](dlss.md): DLSS and Frame Generation.
+- [docs/fork-ray-tracing.md](fork-ray-tracing.md): the title's ray tracing and the light estimate.
+- [docs/replay.md](replay.md): recording a frame and replaying it.
+- [docs/asset-policy.md](asset-policy.md): what may and may not be in this repository.
 
 ## Contributing
 
@@ -609,9 +611,9 @@ put DLLs there that you trust, and say so when you report a crash.
   especially ones that include game files, are not made, checked or endorsed by this project.
 - foxhound is not affiliated with or endorsed by the title's developer or publisher, Microsoft/Xbox, NVIDIA or AMD.
   Names and trademarks belong to their owners.
-- It is provided as is, without warranty of any kind (see [LICENSE](LICENSE)). Nothing here is legal advice.
+- It is provided as is, without warranty of any kind (see [LICENSE](../LICENSE)). Nothing here is legal advice.
 
 ## License
 
-GPL-3.0-or-later, as VIctory. See [LICENSE](LICENSE); the one file that is not covered is named in
-[docs/asset-policy.md](docs/asset-policy.md).
+GPL-3.0-or-later, as VIctory. See [LICENSE](../LICENSE); the one file that is not covered is named in
+[docs/asset-policy.md](asset-policy.md).
