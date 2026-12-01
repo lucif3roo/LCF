@@ -347,6 +347,10 @@ pub fn run(
     settings_dump(image.base(), image.info().size_of_image as usize);
     #[cfg(feature = "diagnostics")]
     diagnostics(&image, &cfg);
+    // LCF (fase 85): the watchdog's poke in every build, not only with
+    // diagnostics: the release LCF ships runs on it too.
+    #[cfg(windows)]
+    poke(image.base(), image.info().size_of_image as usize, hash.as_str());
     let late = LateDlls {
         host: resolver.host.clone(),
         title_dir: title_dir.to_owned(),
@@ -376,7 +380,6 @@ fn diagnostics(image: &victory_loader::LoadedImage, cfg: &victory_core::Config) 
     victory_hle::modules::audio::capture::start();
     watch(image.base(), image.info().size_of_image as usize);
     timers(image.base(), image.info().size_of_image as usize);
-    poke(image.base(), image.info().size_of_image as usize);
     // Debugging aid: `VICTORY_CRASH_SAVE=<rva>:<len>,...` (hex) writes those
     // title ranges to `crash-<rva>.bin` in the cache dir on a crash.
     let size = image.info().size_of_image as usize;
@@ -543,11 +546,23 @@ fn settings_dump(base: usize, size: usize) {
 /// loop has not ticked for a while (the game: 30 s) runs on
 /// through slower frames with its tick flag poked. The address must be
 /// writable title data.
-#[cfg(all(windows, feature = "diagnostics"))]
-fn poke(base: usize, size: usize) {
+///
+/// LCF (fase 85): in every build (it was diagnostics only), and with
+/// `VICTORY_POKE_BUILD=<hex>` only on a title whose build hash (the one
+/// `victory-image-<hash>.dll` is named by) begins so: an rva is one
+/// build's, on another it is some other byte of the title.
+#[cfg(windows)]
+fn poke(base: usize, size: usize, build: &str) {
     let Ok(list) = std::env::var("VICTORY_POKE") else {
         return;
     };
+    if let Ok(want) = std::env::var("VICTORY_POKE_BUILD") {
+        let want = want.trim().to_ascii_lowercase();
+        if !want.is_empty() && !build.starts_with(want.as_str()) {
+            println!("VICTORY_POKE not applied: the title is build {build}, the pokes are for {want}");
+            return;
+        }
+    }
     let hex = |s: &str| usize::from_str_radix(s.trim().trim_start_matches("0x"), 16).ok();
     let pokes: Vec<(usize, u8)> = list
         .split(',')
